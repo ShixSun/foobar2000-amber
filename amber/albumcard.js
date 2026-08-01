@@ -36,6 +36,7 @@ var ac_fTime = gdi.Font("Microsoft YaHei UI", AC_F_TIME, 0);
 var ac_fRow  = gdi.Font("Microsoft YaHei UI", AC_F_ROW, 0);
 var ac_fNum  = gdi.Font("Microsoft YaHei UI", AC_F_NUM, 0);
 var ac_fQ    = gdi.Font("Microsoft YaHei UI", 12, 1);
+var ac_fOrd1 = gdi.Font("Microsoft YaHei UI", 10, 1);
 
 var AC_L = 0x4 | 0x20 | 0x800 | 0x8000;
 var AC_R = AC_L | 0x2;
@@ -190,15 +191,16 @@ function ac_goHome() {
 	ac_build(pp, loc.PlaylistItemIndex);
 }
 
-// 播放顺序按钮组 (顺序/循环/随机, 当前模式选中带下划线)
+// 播放顺序按钮组 (顺序/列表循环/单曲循环/随机, 当前模式琥珀标识)
 function ac_ordIcon(gr, id, mode, cx, cy) {
 	var order = plman.PlaybackOrder;
-	var isCur = (mode === 0 && order === 0) || (mode === 1 && (order === 1 || order === 2)) || (mode === 4 && order >= 3);
+	var isCur = (mode === 0 && order === 0) || (mode === 1 && order === 1) || (mode === 2 && order === 2) || (mode === 4 && order >= 3);
 	var col = isCur ? ac_colAcc : (ac_ctlHover === id ? blendColors(ac_colBg, ac_colAcc, 0.70) : blendColors(ac_colBg, ac_colTxt, 0.38));
 	var s = z(8);
-	if (mode === 1) {
+	if (mode === 1 || mode === 2) {
 		gr.DrawEllipse(cx - s, cy - s + z(1), s * 2, s * 2 - z(2), z(2), col);
 		gr.FillPolygon(col, 0, [cx + s - z(2), cy - s - z(3), cx + s + z(5), cy - s + z(2), cx + s - z(6), cy - s + z(5)]);
+		if (mode === 2) gr.GdiDrawText("1", ac_fOrd1, col, cx - s, cy - s + z(1), s * 2, s * 2 - z(2), AC_C);
 	} else if (mode === 4) {
 		gr.DrawLine(cx - s, cy + s - z(3), cx + s - z(3), cy - s + z(3), z(2), col);
 		gr.DrawLine(cx - s, cy - s + z(3), cx + s - z(3), cy + s - z(3), z(2), col);
@@ -211,8 +213,9 @@ function ac_ordIcon(gr, id, mode, cx, cy) {
 	ac_ctl.push({ id: id, x: cx - z(15), y: cy - z(17), w: z(30), h: z(36) });
 }
 function ac_drawOrder(gr, baseX, cy) {
-	ac_ordIcon(gr, "ord0", 0, baseX - z(72), cy);
-	ac_ordIcon(gr, "ord1", 1, baseX - z(36), cy);
+	ac_ordIcon(gr, "ord0", 0, baseX - z(108), cy);
+	ac_ordIcon(gr, "ord1", 1, baseX - z(72), cy);
+	ac_ordIcon(gr, "ord2", 2, baseX - z(36), cy);
 	ac_ordIcon(gr, "ord4", 4, baseX, cy);
 }
 
@@ -284,6 +287,13 @@ function on_paint(gr) {
 		if (ti === ac_hover) gr.FillSolidRect(L - z(8), ry, acW - L - R + z(16), rowH, blendColors(ac_colBg, 0xFFFFFFFF, 0.045));
 		if (t.isPlaying) {
 			gr.FillSolidRect(L - z(8), ry, acW - L - R + z(16), rowH, (ac_colAcc & 0x00FFFFFF) | 0x16000000);
+			// 进度: 行内琥珀浅层随播放从左往右推进, 前沿一条 2px 播放头细线
+			if (fb.IsPlaying && fb.PlaybackLength > 0) {
+				var pfrac = Math.max(0, Math.min(1, fb.PlaybackTime / fb.PlaybackLength));
+				var pw = Math.round((acW - L - R + z(16)) * pfrac);
+				gr.FillSolidRect(L - z(8), ry, pw, rowH, (ac_colAcc & 0x00FFFFFF) | 0x1A000000);
+				gr.FillSolidRect(L - z(8) + pw - z(1), ry + z(5), z(2), rowH - z(10), (ac_colAcc & 0x00FFFFFF) | 0xC8000000);
+			}
 			gr.FillSolidRect(L - z(14), ry + z(7), z(3), rowH - z(14), ac_colAcc);
 		}
 		var q = plman.FindPlaybackQueueItemIndex(t.metadb, ac_pl, t.idx) + 1;
@@ -345,6 +355,7 @@ function on_mouse_lbtn_up(x, y) {
 		else if (c === "next") fb.Next();
 		else if (c === "ord0") plman.PlaybackOrder = 0;
 		else if (c === "ord1") plman.PlaybackOrder = 1;
+		else if (c === "ord2") plman.PlaybackOrder = 2;
 		else if (c === "ord4") plman.PlaybackOrder = 4;
 	} else if (!c && ac_npHover) ac_goHome();
 	if (ac_ctlDown) { ac_ctlDown = ""; window.Repaint(); }
@@ -399,7 +410,17 @@ function on_playlist_items_added(p) { if (p === ac_pl) ac_rebuildByKey(); }
 function on_playlist_items_removed(p) { if (p === ac_pl) ac_rebuildByKey(); }
 function on_playlist_items_reordered(p) { if (p === ac_pl) ac_rebuildByKey(); }
 function on_playback_new_track() { ac_updPlaying(); }
-function on_playback_time() { window.RepaintRect(Math.max(0, acW - z(240)), 0, z(240), z(70)); }
+function on_playback_time() {
+	window.RepaintRect(Math.max(0, acW - z(240)), 0, z(240), z(70));
+	for (var i = 0; i < ac_tracks.length; i++) {
+		if (ac_tracks[i].isPlaying) {
+			var r = i - ac_scroll;
+			if (r >= 0 && r < ac_maxRows) window.RepaintRect(0, ac_rowsTop + r * ac_rowH, acW, ac_rowH);
+			break;
+		}
+	}
+}
+function on_playback_seek() { window.Repaint(); }
 function on_playback_pause() { window.Repaint(); }
 function on_playback_order_changed() { window.Repaint(); }
 function on_playback_queue_changed() { window.Repaint(); }

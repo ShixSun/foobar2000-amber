@@ -10,9 +10,12 @@
 ## 特性
 
 - **封面墙**：伪 3D 轮播（倒影/缓动动画/高质量插值），滚轮翻页、双击播放，
-  手动浏览后自动回到正在播放的专辑；**右键封面 = 原生菜单作用于整张专辑**
-- **专辑播放卡**：正在播放歌名（点击一键回到该专辑）· 居中播放控制 · **顺序/循环/随机三键** ·
-  走字时间；曲目行含 序号/标题/编码码率/时长/年份，**队列序号角标**，自动定位播放行；
+  手动浏览后自动回到正在播放的专辑；**右键封面 = 原生菜单作用于整张专辑**；
+  **左上角 ⊞ = 专辑总览**——本列表专辑网格陈列（自动定位 + "你在这"描边 + 播放圆点），
+  **单击专辑弹曲目卡**（大封面 + 全部曲目，点曲目直接播放），双击播放整张
+- **专辑播放卡**：正在播放歌名（点击一键回到该专辑）· 居中播放控制 ·
+  **顺序/列表循环/单曲循环/随机四键** · 走字时间；曲目行含 序号/标题/编码码率/时长/年份，
+  **队列序号角标**，**行内播放进度推进**（琥珀浅层+播放头细线），自动定位播放行；
   **曲目右键 = foobar2000 原生菜单**（移除/队列/标签/转换/属性…）
 - **播放列表侧栏**：计数、琥珀高亮、**正在播放标记**、右键管理（新建/重命名/删除带确认）、
   **全局搜索结果面板**——检索所有列表、陈列全部匹配、点击跳转
@@ -37,10 +40,11 @@
 ## English
 
 **Amber** is an original, amber-toned theme for foobar2000 v2 (64-bit), built around a
-pseudo-3D **coverflow** with reflections and eased animation, a minimal **album card**
-(now-playing title, centered transport, playback-order toggle, live time, per-track
-codec/bitrate info), and a **playlist sidebar** with global search that jumps straight
-to the matched album. All panels are hand-written JSplitter scripts — no third-party
+pseudo-3D **coverflow** with reflections, eased animation and an **album-grid overview**
+(with a per-album track card), a minimal **album card** (now-playing title, centered
+transport, four-mode playback order, in-row playback progress, live time, per-track
+codec/bitrate info and queue badges), and a **playlist sidebar** with a global search
+results panel. All panels are hand-written JSplitter scripts — no third-party
 theme dependencies. Colors follow foobar2000's own "Colors and Fonts" settings
 (suggested dark base `32,27,20` + highlight `235,165,70`), with amber accents layered
 by the scripts. See [INSTALL.md](INSTALL.md) for setup. MIT licensed.
