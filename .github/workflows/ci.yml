@@ -53,6 +53,8 @@ jobs:
   # immediately, rather than at tag time when it blocks a release.
   build-installer:
     runs-on: windows-latest
+    env:
+      PYTHONIOENCODING: utf-8
     steps:
       - uses: actions/checkout@v4
 
