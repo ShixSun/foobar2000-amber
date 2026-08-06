@@ -66,6 +66,9 @@ jobs:
       - name: Generate installer assets
         run: python installer/assets/make-assets.py
 
+      - name: Install NSIS
+        run: choco install nsis -y
+
       - name: Compile installer
         run: makensis installer/Amber.nsi
 
