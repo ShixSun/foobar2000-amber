@@ -1,0 +1,115 @@
+name: Release
+
+# Publishes a GitHub Release when a tag is pushed. The tag name (vX.Y.Z) must
+# match the version in manifest.json, or the build fails.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to build (e.g., v1.3.0)'
+        required: true
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Extract version from tag
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            TAG="${{ github.ref_name }}"
+          fi
+          VERSION="${TAG#v}"
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
+          echo "TAG=$TAG" >> $GITHUB_ENV
+
+      - name: Validate release rules
+        run: python scripts/validate-release.py
+
+      - name: Check version matches tag
+        shell: bash
+        run: |
+          MANIFEST_VERSION=$(python -c "import json; print(json.load(open('manifest.json'))['version'])")
+          if [ "$MANIFEST_VERSION" != "$VERSION" ]; then
+            echo "Version mismatch: tag is $VERSION, manifest.json is $MANIFEST_VERSION"
+            exit 1
+          fi
+          echo "Version $VERSION matches tag $TAG"
+
+      - name: Stage release artefacts
+        run: python scripts/stage-release.py --clean
+
+      - name: Generate installer assets
+        run: python installer/assets/make-assets.py
+
+      - name: Compile installer
+        run: makensis installer/Amber.nsi
+
+      # The installer only exists now, so checksums must be recomputed to
+      # cover it — staging ran before makensis and saw only the zip.
+      - name: Recompute checksums
+        run: python scripts/stage-release.py --checksums-only
+
+      - name: Verify artefacts and collect checksums
+        shell: bash
+        run: |
+          ls -lh dist/*.zip dist/*.exe dist/SHA256SUMS.txt
+          test -s dist/SHA256SUMS.txt || (echo "SHA256SUMS.txt is empty" && exit 1)
+          grep -q '\.exe$' dist/SHA256SUMS.txt \
+            || (echo "SHA256SUMS.txt does not cover the installer" && exit 1)
+          # Expose the file for the release body via a heredoc-delimited env var.
+          {
+            echo 'SHA256SUMS<<SUMS_EOF'
+            cat dist/SHA256SUMS.txt
+            echo 'SUMS_EOF'
+          } >> "$GITHUB_ENV"
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: Amber ${{ env.VERSION }}
+          body: |
+            ## Installation
+
+            **Installer** (recommended):
+            Download `Amber-Setup-x64-${{ env.VERSION }}.exe` and run it. It detects your foobar2000 installation, checks for JSplitter, and installs Amber's scripts + layout into your profile.
+
+            **Manual** (theme-only zip):
+            Download `Amber-ThemeOnly-v${{ env.VERSION }}.zip`, extract the `amber/` and `amber-layouts/` folders into your foobar2000 profile directory, then import the layout from Preferences → Display → Default User Interface.
+
+            Requires foobar2000 v2.0+ (x64) and [JSplitter](https://foobar2000.ru/forum/viewtopic.php?t=6378). See [INSTALL.md](https://github.com/${{ github.repository }}/blob/${{ env.TAG }}/INSTALL.md) for detailed instructions.
+
+            ## Checksums
+
+            ```
+            ${{ env.SHA256SUMS }}
+            ```
+
+            ---
+
+            Full changelog: [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/${{ env.TAG }}/CHANGELOG.md)
+          files: |
+            dist/*.exe
+            dist/*.zip
+            dist/SHA256SUMS.txt
+          draft: false
+          prerelease: ${{ contains(env.VERSION, '-') }}

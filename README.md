@@ -2,10 +2,23 @@
 
 **foobar2000 琥珀主题 / An amber-toned, coverflow-centric theme for foobar2000 v2 (x64)**
 
-> 墙负责"看"，卡负责"读" —— 封面墙浏览 + 极简播放卡 + 全局琥珀暖色体系。
+[![GitHub release](https://img.shields.io/github/v/release/ShixSun/foobar2000-amber?include_prereleases&label=latest)](https://github.com/ShixSun/foobar2000-amber/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![foobar2000](https://img.shields.io/badge/foobar2000-v2.0%2B%20(x64)-orange)](https://www.foobar2000.org/)
+
+> 墙负责"看"，卡负责"读" —— 封面墙浏览 + 极简播放卡 + 全局琥珀暖色体系。  
 > 全部面板为原创 JSplitter 脚本，由 [ShixSun](https://github.com/ShixSun) 与 Claude 共同设计打造。
 
 ![预览图](docs/screenshot-main.png)
+
+## 下载安装 / Download
+
+**[→ 最新版下载 / Latest Release](https://github.com/ShixSun/foobar2000-amber/releases/latest)**
+
+- **推荐：安装器** `Amber-Setup-x64-*.exe` — 自动探测 foobar2000、检查组件、一键安装
+- **手动：主题包** `Amber-ThemeOnly-v*.zip` — 解压到 profile 目录，手动导入布局
+
+详细步骤见 **[INSTALL.md](INSTALL.md)**
 
 ## 特性
 
@@ -24,7 +37,8 @@
 
 ## 快速开始
 
-见 [INSTALL.md](INSTALL.md)。核心三步：装 JSplitter → `amber\` 放进 profile → 导入 `theme.fth`。
+见 [INSTALL.md](INSTALL.md)。安装器会自动完成全部步骤；手动安装的核心三步：
+装 JSplitter → `amber\` 放进 profile → 导入 `amber-layouts\amber-standard.fth`。
 
 ## 定制
 
@@ -34,6 +48,7 @@
 ## License
 
 [MIT](LICENSE) · 灵感致谢 [foobox](https://github.com/dream7180/foobox-cn)，运行时依赖 JSplitter（请从官方渠道获取）。
+第三方组件说明见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。
 
 ---
 
@@ -47,5 +62,10 @@ codec/bitrate info and queue badges), and a **playlist sidebar** with a global s
 results panel. All panels are hand-written JSplitter scripts — no third-party
 theme dependencies. Colors follow foobar2000's own "Colors and Fonts" settings
 (suggested dark base `32,27,20` + highlight `235,165,70`), with amber accents layered
-by the scripts. See [INSTALL.md](INSTALL.md) for setup. MIT licensed.
-Designed by [ShixSun](https://github.com/ShixSun) & Claude, 2026.
+by the scripts.
+
+**Install:** grab the installer from [Releases](https://github.com/ShixSun/foobar2000-amber/releases/latest),
+or see [INSTALL.md](INSTALL.md) for the manual route. Requires foobar2000 v2.0+ (x64)
+and [JSplitter](https://foobar2000.ru/forum/viewtopic.php?t=6378).
+
+MIT licensed. Designed by [ShixSun](https://github.com/ShixSun) & Claude, 2026.

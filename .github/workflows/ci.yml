@@ -1,0 +1,77 @@
+name: CI
+
+# Validation runs on Linux — every check in validate-release.py is
+# platform-independent (BOM, line endings, JS syntax, path scanning).
+# Only the NSIS compile needs Windows, and that lives in release.yml.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # validate-release.py shells out to `node --check` for JS syntax.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validate release rules
+        run: python3 scripts/validate-release.py
+
+      - name: Stage release artefacts
+        run: python3 scripts/stage-release.py --clean
+
+      # Catches drift between manifest.json and the installer: if the NSI
+      # stops matching the generated defines, the release build would fail
+      # at tag time instead of here.
+      - name: Check installer references generated version
+        run: |
+          grep -q 'dist\\version.nsh' installer/Amber.nsi \
+            || (echo "Amber.nsi no longer includes the generated version.nsh" && exit 1)
+          grep -q 'PRODUCT_VERSION' dist/version.nsh \
+            || (echo "version.nsh is missing PRODUCT_VERSION" && exit 1)
+
+      - name: Upload theme-only zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: Amber-ThemeOnly
+          path: dist/*.zip
+          if-no-files-found: error
+
+  # Compiles the installer on every push so packaging breakage surfaces
+  # immediately, rather than at tag time when it blocks a release.
+  build-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Stage release artefacts
+        run: python scripts/stage-release.py --clean
+
+      - name: Generate installer assets
+        run: python installer/assets/make-assets.py
+
+      - name: Compile installer
+        run: makensis installer/Amber.nsi
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Amber-Setup
+          path: dist/*.exe
+          if-no-files-found: error

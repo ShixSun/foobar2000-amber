@@ -1,0 +1,32 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = tab
+
+[*.{md,markdown}]
+trim_trailing_whitespace = false
+
+[*.{yml,yaml,json}]
+indent_style = space
+indent_size = 2
+
+[*.py]
+indent_style = space
+indent_size = 4
+
+[*.{nsi,nsh}]
+indent_style = tab
+# NSIS compiles on Windows toolchains; CRLF avoids diff noise there.
+end_of_line = crlf
+
+# JSplitter loads panel scripts as UTF-8 *with BOM*.
+# Dropping the BOM produces mojibake for all Chinese strings in foobar2000.
+# Do not "normalise" this away.
+[amber/**.js]
+charset = utf-8-bom
+end_of_line = lf
+indent_style = tab

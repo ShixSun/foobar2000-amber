@@ -1,0 +1,34 @@
+# Default: let git normalise text files in the repo, check out per-platform.
+* text=auto
+
+# Source files always stored with LF.
+*.js      text eol=lf
+*.py      text eol=lf
+*.md      text eol=lf
+*.yml     text eol=lf
+*.yaml    text eol=lf
+*.json    text eol=lf
+*.txt     text eol=lf
+.editorconfig text eol=lf
+
+# NSIS sources are consumed by makensis on Windows runners.
+*.nsi     text eol=crlf
+*.nsh     text eol=crlf
+
+# Binary payloads - never touch these.
+*.fth     binary
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.gif     binary
+*.ico     binary
+*.bmp     binary
+*.dll     binary
+*.exe     binary
+*.zip     binary
+*.7z      binary
+*.ttf     binary
+*.otf     binary
+
+# Keep screenshots out of language statistics.
+docs/**   linguist-documentation
