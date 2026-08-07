@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag to build (e.g., v1.3.0)'
+        description: 'Tag to build (e.g., v1.4.0)'
         required: true
 
 jobs:
@@ -22,14 +22,6 @@ jobs:
       PYTHONIOENCODING: utf-8
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
 
       - name: Extract version from tag
         shell: bash
@@ -44,7 +36,7 @@ jobs:
           echo "TAG=$TAG" >> $GITHUB_ENV
 
       - name: Validate release rules
-        run: python scripts/validate-release.py
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/check-release.ps1
 
       - name: Check version matches tag
         shell: bash
@@ -56,40 +48,33 @@ jobs:
           fi
           echo "Version $VERSION matches tag $TAG"
 
-      - name: Stage release artefacts
-        run: python scripts/stage-release.py --clean
-
-      - name: Generate installer assets
-        run: python installer/assets/make-assets.py
-
-      # choco does not refresh PATH for subsequent steps, so the install
-      # directory is appended to GITHUB_PATH explicitly.
-      - name: Install NSIS
-        run: |
-          choco install nsis -y --no-progress
-          echo "C:\Program Files (x86)\NSIS" >> $env:GITHUB_PATH
-
-      - name: Compile installer
-        run: makensis installer/Amber.nsi
-
-      # The installer only exists now, so checksums must be recomputed to
-      # cover it — staging ran before makensis and saw only the zip.
-      - name: Recompute checksums
-        run: python scripts/stage-release.py --checksums-only
-
-      - name: Verify artefacts and collect checksums
+      - name: Package release
         shell: bash
         run: |
-          ls -lh dist/*.zip dist/*.exe dist/SHA256SUMS.txt
-          test -s dist/SHA256SUMS.txt || (echo "SHA256SUMS.txt is empty" && exit 1)
-          grep -q '\.exe$' dist/SHA256SUMS.txt \
-            || (echo "SHA256SUMS.txt does not cover the installer" && exit 1)
+          mkdir -p dist
+          zip -r "dist/Amber-v${VERSION}.zip" \
+            amber/ themes/ install.ps1 install.bat uninstall.ps1 uninstall.bat \
+            LICENSE README.md INSTALL.md CHANGELOG.md THIRD_PARTY_LICENSES.md docs/ \
+            -x '*.git*' -x '*__pycache__*' -x '*.pyc'
+          cd dist && sha256sum *.zip > SHA256SUMS.txt
+          test -s SHA256SUMS.txt || (echo "SHA256SUMS.txt is empty" && exit 1)
           # Expose the file for the release body via a heredoc-delimited env var.
           {
             echo 'SHA256SUMS<<SUMS_EOF'
-            cat dist/SHA256SUMS.txt
+            cat SHA256SUMS.txt
             echo 'SUMS_EOF'
           } >> "$GITHUB_ENV"
+
+      - name: Verify BOM survived packaging
+        shell: bash
+        run: |
+          cd dist && unzip -o -q "Amber-v${VERSION}.zip" -d verify
+          fail=0
+          for f in verify/amber/*.js; do
+            head -c 3 "$f" | od -An -tx1 | grep -q 'ef bb bf' || { echo "missing BOM: $f"; fail=1; }
+          done
+          [ $fail -eq 0 ] && echo "all scripts kept their UTF-8 BOM"
+          exit $fail
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
@@ -99,13 +84,15 @@ jobs:
           body: |
             ## Installation
 
-            **Installer** (recommended):
-            Download `Amber-Setup-x64-${{ env.VERSION }}.exe` and run it. It detects your foobar2000 installation, checks for JSplitter, and installs Amber's scripts + layout into your profile.
-
-            **Manual** (theme-only zip):
-            Download `Amber-ThemeOnly-v${{ env.VERSION }}.zip`, extract the `amber/` and `amber-layouts/` folders into your foobar2000 profile directory, then import the layout from Preferences → Display → Default User Interface.
+            Download `Amber-v${{ env.VERSION }}.zip`, extract it, and run `install.bat` (or `install.ps1` in PowerShell). The installer will:
+            - Auto-detect your foobar2000 profile directory (portable or standard install)
+            - Check for required JSplitter component
+            - Back up existing theme to `amber-backup-<timestamp>/`
+            - Install scripts and layout
 
             Requires foobar2000 v2.0+ (x64) and [JSplitter](https://foobar2000.ru/forum/viewtopic.php?t=6378). See [INSTALL.md](https://github.com/${{ github.repository }}/blob/${{ env.TAG }}/INSTALL.md) for detailed instructions.
+
+            To uninstall: run `uninstall.bat` (restores the backup).
 
             ## Checksums
 
@@ -117,7 +104,6 @@ jobs:
 
             Full changelog: [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/${{ env.TAG }}/CHANGELOG.md)
           files: |
-            dist/*.exe
             dist/*.zip
             dist/SHA256SUMS.txt
           draft: false

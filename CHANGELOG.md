@@ -1,5 +1,31 @@
 # Changelog
 
+## v1.4.0 — 2026-08-07
+
+发布体系从 NSIS 安装器切换为**纯 PowerShell 安装器**，并把默认布局换成
+重新导出的纯净版。
+
+### 安装方式变更
+- **弃用 `Amber-Setup-x64-*.exe`**（NSIS），改为 zip 包内的 `install.bat` / `install.ps1`：
+  自动探测 profile 目录（标准/便携/注册表）、校验 UTF-8 BOM、检测 foobar2000 运行状态、
+  备份既有 `theme.fth` + `amber\` 到 `amber-backup-<时间戳>\`、写入 manifest 供精确还原
+- **卸载**：`uninstall.bat` 读取备份里的 manifest，还原安装前状态（有则恢复，无则删除）
+- 不需要管理员权限，不写入 profile 之外的任何位置
+
+### 布局重做
+- 默认布局由旧的 72 面板块版（321 KB，含 foobox 配置残留与组件路径）替换为
+  **重新导出的纯净版** `themes\amber-lite.fth`（124 KB，36 面板块）
+- **只依赖 JSplitter**，去掉对 ESLyric / Spectrum Analyzer / Waveform Minibar 的默认依赖——
+  新用户装上就能跑，不再出现「包未找到」
+- 布局经 `tools\inspect-fth.py` 审计：foobox 键 488→0、无本机绝对路径、BOM 完好
+
+### 工程
+- CI 改为调用 `tools\check-release.ps1` 四道门禁（BOM / 本机路径 / foobox 残留 / 第三方二进制），
+  与本地发布前检查完全一致
+- 移除 `installer/`（NSIS）、`scripts/`（Python 发布脚本）、`amber-layouts/`、根目录 `theme.fth`；
+  布局统一放 `themes\`，安装器与 manifest 均从此读取
+- `manifest.json` 升到 1.4.0，仍为版本与组件信息的唯一来源
+
 ## v1.3.0 — 2026-08-06
 
 首个提供**安装器**的版本。面板功能与 v1.2 一致，本次变更集中在分发与安装体验。

@@ -11,9 +11,14 @@
 *.txt     text eol=lf
 .editorconfig text eol=lf
 
-# NSIS sources are consumed by makensis on Windows runners.
-*.nsi     text eol=crlf
-*.nsh     text eol=crlf
+# Windows-only launchers. cmd.exe mishandles LF-only batch files around
+# goto labels and multi-line blocks, so these are pinned to CRLF.
+*.bat     text eol=crlf
+*.cmd     text eol=crlf
+
+# PowerShell scripts keep their UTF-8 BOM (PS 5.1 needs it for non-ASCII
+# console output). eol normalisation does not touch the BOM.
+*.ps1     text eol=crlf
 
 # Binary payloads - never touch these.
 *.fth     binary

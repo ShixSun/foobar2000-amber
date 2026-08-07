@@ -7,40 +7,41 @@ foobar2000 独立主题：琥珀暖色 · 封面墙 · 极简播放卡。
 
 - foobar2000 **v2.x 64 位**（v2.24+ 测试通过）
 - 必装组件：**JSplitter**（foo_uie_jsplitter，v4.0.4+）
-- 可选组件（本主题默认布局用到，缺失时对应面板留空即可替换）：
-  - ESLyric（歌词面板）
-  - Spectrum Analyzer（foo_vis_spectrum_analyzer，频谱）
-  - Waveform Minibar mod（foo_wave_minibar_mod，波形进度条）
 
-> 请从各组件的官方页面下载，本仓库不分发任何第三方二进制。
+默认布局 `amber-lite` **只依赖 JSplitter**，装上就能跑，不需要任何可选组件。
+
+> 请从组件的官方页面下载，本仓库不分发任何第三方二进制。
 
 ## 安装步骤
 
-### 方式一：安装器（推荐）
+### 方式一：脚本安装器（推荐）
 
 从 [Releases](https://github.com/ShixSun/foobar2000-amber/releases/latest) 下载
-`Amber-Setup-x64-*.exe` 并运行。安装器会：
+`Amber-v*.zip`，**完整解压**后双击 `install.bat`（或在 PowerShell 里跑 `.\install.ps1`）。
+安装器会：
 
-1. 自动探测 foobar2000 安装位置（注册表 → App Paths → 常见路径），找不到可手动浏览
-2. 校验版本 ≥ 2.0、架构为 x64
-3. 判断便携版 / 标准版，定位对应 profile 目录
-4. 检查 JSplitter 是否就位——缺失则给出下载链接并中止（没有它 Amber 无法运行）
-5. 报告可选组件状态（缺失不影响安装）
-6. **备份现有 `theme.fth`** 到 `amber-backups\<时间戳>\`，然后写入脚本与布局
+1. 自动探测 profile 目录（`%APPDATA%\foobar2000-v2`、便携版的 `profile\`、注册表安装位置）
+2. 校验安装包完整性与脚本的 UTF-8 BOM
+3. 检查 foobar2000 是否在运行——**运行中会拒绝安装**（退出时会回写布局，覆盖刚装的文件）
+4. 检查 JSplitter 是否就位（缺失只警告，不阻断）
+5. **备份现有 `theme.fth` 和 `amber\`** 到 `profile\amber-backup-<时间戳>\`，
+   并写入 `manifest.json` 记录安装前状态
+6. 写入脚本与布局
 
-> 安装器**不会**自动覆盖你的 `theme.fth`。布局导入是 foobar2000 里的一次点击，
-> 而自动覆盖一旦出错会毁掉你可能调了几小时的布局——所以这一步留给你自己决定。
+装完启动 foobar2000 即可。想还原成安装前的样子：双击 `uninstall.bat`，
+它读备份里的 `manifest.json` 精确还原（安装前没有的文件会被删掉，有的会被还原）。
 
-装完后按结束页提示导入布局即可（见下方第 3 步）。卸载可通过「程序和功能」或
-profile 下的 `amber\Uninstall-Amber.exe`；备份目录不会被删除。
+指定 profile 目录或换布局：
+
+    .\install.ps1 -ProfileDir "D:\foobar2000\profile"
+    .\install.ps1 -Layout amber-lite -SkipConfirm
 
 ### 方式二：手动安装
 
-1. 安装上述组件，重启 foobar2000
+1. 安装 JSplitter，重启 foobar2000
 2. 把 `amber` 整个文件夹放进 foobar2000 的 **profile 目录**
    （便携版 = 安装目录下的 `profile\`；标准版 = `%appdata%\foobar2000-v2\`）
-3. 参数选择 → 显示 → 默认用户界面 → **导入主题**，选择
-   `amber-layouts\amber-standard.fth`
+3. 参数选择 → 显示 → 默认用户界面 → **导入主题**，选择 `themes\amber-lite.fth`
 4. 配色：参数选择 → 显示 → **颜色和字体** → 深色方案 → 自定义：
    - 背景 `32, 27, 20`（暖炭）
    - 高亮 `235, 165, 70`（琥珀）

@@ -15,8 +15,8 @@
 
 **[→ 最新版下载 / Latest Release](https://github.com/ShixSun/foobar2000-amber/releases/latest)**
 
-- **推荐：安装器** `Amber-Setup-x64-*.exe` — 自动探测 foobar2000、检查组件、一键安装
-- **手动：主题包** `Amber-ThemeOnly-v*.zip` — 解压到 profile 目录，手动导入布局
+- **推荐：PowerShell 安装器** `install.ps1` — 自动探测 foobar2000、检查组件、一键安装
+- **手动：** 解压 zip，把 `amber\` 放进 profile 目录，导入 `themes\amber-lite.fth`
 
 详细步骤见 **[INSTALL.md](INSTALL.md)**
 
@@ -38,7 +38,7 @@
 ## 快速开始
 
 见 [INSTALL.md](INSTALL.md)。安装器会自动完成全部步骤；手动安装的核心三步：
-装 JSplitter → `amber\` 放进 profile → 导入 `amber-layouts\amber-standard.fth`。
+装 JSplitter → `amber\` 放进 profile → 导入 `themes\amber-lite.fth`。
 
 ## 定制
 
@@ -64,8 +64,8 @@ theme dependencies. Colors follow foobar2000's own "Colors and Fonts" settings
 (suggested dark base `32,27,20` + highlight `235,165,70`), with amber accents layered
 by the scripts.
 
-**Install:** grab the installer from [Releases](https://github.com/ShixSun/foobar2000-amber/releases/latest),
-or see [INSTALL.md](INSTALL.md) for the manual route. Requires foobar2000 v2.0+ (x64)
+**Install:** grab `Amber-v*.zip` from [Releases](https://github.com/ShixSun/foobar2000-amber/releases/latest)
+and run `install.ps1`, or see [INSTALL.md](INSTALL.md) for the manual route. Requires foobar2000 v2.0+ (x64)
 and [JSplitter](https://foobar2000.ru/forum/viewtopic.php?t=6378).
 
 MIT licensed. Designed by [ShixSun](https://github.com/ShixSun) & Claude, 2026.

@@ -34,14 +34,15 @@ WSH Panel Mod. Amber calls only the documented `fb` / `plman` / `window` /
 
 ## Optional
 
-Amber installs and runs without all of these. Each panel that depends on one
-renders an install hint in its place, and playback is never affected.
+The default layout (`amber-lite`) **does not use any optional components** — it runs on
+JSplitter alone. These components are listed here because they appear in older layouts
+or in extensions the community may build.
 
 | Component | Role | Source |
 |---|---|---|
-| **ESLyric** (`foo_uie_eslyric`) | Lyrics pane in the default layout | <https://github.com/ESLyric/release> |
-| **Spectrum Analyzer** (`foo_vis_spectrum_analyzer`) | Spectrum visualisation in the sidebar | <https://www.foobar2000.org/components> |
-| **Waveform Minibar (mod)** (`foo_wave_minibar_mod`) | Waveform seekbar under the album card | <https://hydrogenaud.io/index.php?topic=79936> |
+| **ESLyric** (`foo_uie_eslyric`) | Lyrics pane (not in `amber-lite`) | <https://github.com/ESLyric/release> |
+| **Spectrum Analyzer** (`foo_vis_spectrum_analyzer`) | Spectrum visualisation (not in `amber-lite`) | <https://www.foobar2000.org/components> |
+| **Waveform Minibar (mod)** (`foo_wave_minibar_mod`) | Waveform seekbar (not in `amber-lite`) | <https://hydrogenaud.io/index.php?topic=79936> |
 
 ## foobar2000
 
