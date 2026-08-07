@@ -18,9 +18,8 @@ indent_size = 2
 indent_style = space
 indent_size = 4
 
-[*.{nsi,nsh}]
-indent_style = tab
-# NSIS compiles on Windows toolchains; CRLF avoids diff noise there.
+# cmd.exe and PowerShell 5.1 both want CRLF in the files they launch.
+[*.{bat,cmd,ps1}]
 end_of_line = crlf
 
 # JSplitter loads panel scripts as UTF-8 *with BOM*.

@@ -1,4 +1,4 @@
-# Amber — foobar2000 独立主题包 v1.2
+# Amber — foobar2000 独立主题包 v1.4
 
 由用户与 Claude 共同设计打造，2026-07。零外部依赖（仅需 JSplitter 组件），
 所有面板从零手写，琥珀暖色体系。

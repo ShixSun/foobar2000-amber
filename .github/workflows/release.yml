@@ -48,33 +48,62 @@ jobs:
           fi
           echo "Version $VERSION matches tag $TAG"
 
+      # Windows runners ship Git Bash without zip/unzip, so packaging and
+      # verification both go through PowerShell. pwsh (7+) is used explicitly:
+      # Windows PowerShell 5.1's Compress-Archive writes backslash separators
+      # into the central directory, which breaks extraction on other tools.
       - name: Package release
-        shell: bash
+        shell: pwsh
         run: |
-          mkdir -p dist
-          zip -r "dist/Amber-v${VERSION}.zip" \
-            amber/ themes/ install.ps1 install.bat uninstall.ps1 uninstall.bat \
-            LICENSE README.md INSTALL.md CHANGELOG.md THIRD_PARTY_LICENSES.md docs/ \
-            -x '*.git*' -x '*__pycache__*' -x '*.pyc'
-          cd dist && sha256sum *.zip > SHA256SUMS.txt
-          test -s SHA256SUMS.txt || (echo "SHA256SUMS.txt is empty" && exit 1)
-          # Expose the file for the release body via a heredoc-delimited env var.
-          {
-            echo 'SHA256SUMS<<SUMS_EOF'
-            cat SHA256SUMS.txt
-            echo 'SUMS_EOF'
-          } >> "$GITHUB_ENV"
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $items = @(
+            'amber', 'themes', 'docs',
+            'install.ps1', 'install.bat', 'uninstall.ps1', 'uninstall.bat',
+            'LICENSE', 'README.md', 'INSTALL.md', 'CHANGELOG.md', 'THIRD_PARTY_LICENSES.md'
+          )
+          $zip = "dist/Amber-v$env:VERSION.zip"
+          Compress-Archive -Path $items -DestinationPath $zip -Force
+          $h = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLower()
+          $line = "$h  Amber-v$env:VERSION.zip"
+          Set-Content -LiteralPath dist/SHA256SUMS.txt -Value $line -Encoding ascii
+          Write-Host $line
+          # Expose the checksum block for the release body.
+          "SHA256SUMS<<SUMS_EOF"  | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          $line                   | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "SUMS_EOF"              | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
 
+      # The BOM is what keeps Chinese strings from turning into mojibake inside
+      # foobar2000, and it is exactly what an archiver is most likely to eat.
       - name: Verify BOM survived packaging
-        shell: bash
+        shell: pwsh
         run: |
-          cd dist && unzip -o -q "Amber-v${VERSION}.zip" -d verify
-          fail=0
-          for f in verify/amber/*.js; do
-            head -c 3 "$f" | od -An -tx1 | grep -q 'ef bb bf' || { echo "missing BOM: $f"; fail=1; }
-          done
-          [ $fail -eq 0 ] && echo "all scripts kept their UTF-8 BOM"
-          exit $fail
+          Expand-Archive -LiteralPath "dist/Amber-v$env:VERSION.zip" -DestinationPath dist/verify -Force
+          $bad = @()
+          $js  = @(Get-ChildItem -LiteralPath dist/verify/amber -Filter *.js -Recurse)
+          if ($js.Count -eq 0) { throw 'no scripts found inside the archive' }
+          foreach ($f in $js) {
+            $b = [IO.File]::ReadAllBytes($f.FullName)
+            if ($b.Length -lt 3 -or $b[0] -ne 0xEF -or $b[1] -ne 0xBB -or $b[2] -ne 0xBF) {
+              $bad += $f.Name
+            }
+          }
+          if ($bad.Count -gt 0) { throw ("missing UTF-8 BOM: " + ($bad -join ', ')) }
+          Write-Host "all $($js.Count) scripts kept their UTF-8 BOM"
+
+      # A layout that still carries the packager's own paths is the one defect
+      # that cannot be walked back once users have downloaded it.
+      - name: Verify layout is clean inside the archive
+        shell: pwsh
+        run: |
+          $fth = @(Get-ChildItem -LiteralPath dist/verify/themes -Filter *.fth -Recurse)
+          if ($fth.Count -eq 0) { throw 'no layout found inside the archive' }
+          foreach ($f in $fth) {
+            $txt = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($f.FullName))
+            foreach ($n in 'foobox', 'Search Box:', '_PROPERTY:', 'PlaylistManager') {
+              if ($txt.Contains($n)) { throw "$($f.Name) still carries third-party residue: $n" }
+            }
+          }
+          Write-Host "$($fth.Count) layout(s) clean"
 
       - name: Create Release
         uses: softprops/action-gh-release@v2

@@ -34,24 +34,24 @@
         "name": "ESLyric",
         "source": "https://github.com/ESLyric/release",
         "redistributable": "unverified",
-        "reason": "Lyrics pane in the default layout.",
-        "degradesTo": "Lyrics pane renders an install hint instead."
+        "reason": "Lyrics pane — not used in the default amber-lite layout.",
+        "degradesTo": "Can be added manually for custom layouts."
       },
       {
         "id": "foo_vis_spectrum_analyzer",
         "name": "Spectrum Analyzer",
         "source": "https://www.foobar2000.org/components",
         "redistributable": "unverified",
-        "reason": "Spectrum visualisation in the sidebar.",
-        "degradesTo": "Pane can be removed in layout editing mode."
+        "reason": "Spectrum visualisation — not used in the default amber-lite layout.",
+        "degradesTo": "Can be added manually for custom layouts."
       },
       {
         "id": "foo_wave_minibar_mod",
         "name": "Waveform Minibar (mod)",
         "source": "https://hydrogenaud.io/index.php?topic=79936",
         "redistributable": "unverified",
-        "reason": "Waveform seekbar under the album card.",
-        "degradesTo": "Seekbar area stays empty; playback is unaffected."
+        "reason": "Waveform seekbar — not used in the default amber-lite layout.",
+        "degradesTo": "Can be added manually for custom layouts."
       }
     ]
   },
