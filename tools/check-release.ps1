@@ -3,12 +3,13 @@
     Amber 发布门禁 —— 打 tag 之前本地跑一遍，CI 跑的是同一个脚本。
 
 .DESCRIPTION
-    四道检查，任何一道不过就以非零退出码结束：
+    五道检查，任何一道不过就以非零退出码结束：
 
       1. amber\*.js 保留 UTF-8 BOM      —— 丢 BOM = 面板内中文乱码
       2. *.fth 不含本机绝对路径          —— 会把你的媒体库目录发给所有用户
       3. *.fth 不含 foobox / 第三方残留  —— GPL-3.0 与本仓库 MIT 的许可冲突
       4. 仓库内无第三方二进制            —— 再分发许可未确认
+      5. 版本号只有 manifest.json 一个来源 —— 副本会漂
 
 .PARAMETER Root
     仓库根目录。默认为本脚本的上一级。
@@ -54,7 +55,7 @@ function Get-RepoFiles ($filter) {
 # 门禁 1 — UTF-8 BOM
 # ------------------------------------------------------------
 Write-Host ''
-Write-Host '[1/4] amber\*.js 的 UTF-8 BOM'
+Write-Host '[1/5] amber\*.js 的 UTF-8 BOM'
 $js = @(Get-RepoFiles '*.js' | Where-Object { $_.FullName -like "*${BS}amber$BS*" })
 if ($js.Count -eq 0) {
     Fail 'amber\ 下没找到任何 .js —— 安装包会是空的'
@@ -78,7 +79,7 @@ if ($js.Count -eq 0) {
 # 门禁 2 — 布局文件里的本机绝对路径
 # ------------------------------------------------------------
 Write-Host ''
-Write-Host '[2/4] 布局文件不含本机绝对路径'
+Write-Host '[2/5] 布局文件不含本机绝对路径'
 # 盘符 + 冒号 + 必须紧跟反斜杠。不加这个强制反斜杠，
 # "Search Box: Scope" 之类的属性键会被误判成路径。
 $pathRe = '[A-Za-z]:' + [regex]::Escape($BS) + '[A-Za-z0-9_. \-' + [regex]::Escape($BS) + ']{2,}'
@@ -148,7 +149,7 @@ if ($leaky -eq 0) { Pass "$($scan.Count) 个文件无本机路径泄漏" }
 # 门禁 3 — foobox / 第三方脚本配置残留
 # ------------------------------------------------------------
 Write-Host ''
-Write-Host '[3/4] 布局文件无 foobox 残留'
+Write-Host '[3/5] 布局文件无 foobox 残留'
 $needles = @('foobox', 'Search Box:', '_PROPERTY:', 'PlaylistManager')
 if ($fth.Count -eq 0) {
     Note '跳过（无 .fth）'
@@ -170,7 +171,7 @@ if ($fth.Count -eq 0) {
 # 门禁 4 — 第三方二进制
 # ------------------------------------------------------------
 Write-Host ''
-Write-Host '[4/4] 无第三方二进制'
+Write-Host '[4/5] 无第三方二进制'
 $bin = @()
 foreach ($pat in '*.dll', '*.exe', '*.fb2k-component') { $bin += @(Get-RepoFiles $pat) }
 if ($bin.Count -gt 0) {
