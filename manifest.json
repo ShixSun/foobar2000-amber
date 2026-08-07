@@ -59,7 +59,7 @@
     "$comment": "Paths are relative to the foobar2000 profile directory. The installer (install.ps1) owns exactly these paths and nothing else.",
     "scriptDir": "amber",
     "layoutDir": "themes",
-    "backupDir": "amber-backups",
+    "backupDirPattern": "amber-backup-*",
     "scripts": [
       "amber/amber-lib.js",
       "amber/coverflow.js",

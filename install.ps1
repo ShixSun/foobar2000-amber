@@ -13,12 +13,17 @@
     要安装的布局名（不含 .fth）。默认 amber-lite。
     优先查找 themes\<Layout>.fth，回退到包根目录的 <Layout>.fth。
 
+.PARAMETER ScriptsOnly
+    只更新 amber\ 里的面板脚本，不动 theme.fth。
+    给自己搭好布局的用户升级用 —— 覆盖 theme.fth 会把他们的布局冲掉。
+
 .PARAMETER SkipConfirm
     跳过"foobar2000 正在运行"以外的所有交互确认。
 
 .EXAMPLE
     .\install.ps1
     .\install.ps1 -ProfileDir "D:\foobar2000\profile" -Layout amber-lite
+    .\install.ps1 -ScriptsOnly
     .\install.ps1 -SkipConfirm
 #>
 [CmdletBinding()]
@@ -28,6 +33,8 @@ param(
 
     [Parameter(Position=1)]
     [string]$Layout = 'amber-lite',
+
+    [switch]$ScriptsOnly,
 
     [switch]$SkipConfirm
 )
@@ -70,23 +77,26 @@ if (-not (Test-Path -LiteralPath $srcAmber -PathType Container)) {
 }
 
 # 布局文件：themes\<Layout>.fth 优先，回退到根目录 <Layout>.fth
+# -ScriptsOnly 不写 theme.fth，布局文件缺失也无妨
 $srcTheme = $null
-foreach ($cand in @(
-    (Join-Path $SrcDir (Join-Path 'themes' "$Layout.fth")),
-    (Join-Path $SrcDir "$Layout.fth")
-)) {
-    if (Test-Path -LiteralPath $cand -PathType Leaf) { $srcTheme = $cand; break }
-}
-if (-not $srcTheme) {
-    $avail = @()
-    foreach ($d in @((Join-Path $SrcDir 'themes'), $SrcDir)) {
-        if (Test-Path -LiteralPath $d) {
-            $avail += (Get-ChildItem -LiteralPath $d -Filter '*.fth' -ErrorAction SilentlyContinue |
-                       ForEach-Object { $_.BaseName })
-        }
+if (-not $ScriptsOnly) {
+    foreach ($cand in @(
+        (Join-Path $SrcDir (Join-Path 'themes' "$Layout.fth")),
+        (Join-Path $SrcDir "$Layout.fth")
+    )) {
+        if (Test-Path -LiteralPath $cand -PathType Leaf) { $srcTheme = $cand; break }
     }
-    $avail = $avail | Select-Object -Unique
-    throw ("找不到布局 '$Layout'。可用布局：" + $(if ($avail) { $avail -join ', ' } else { '（无）' }))
+    if (-not $srcTheme) {
+        $avail = @()
+        foreach ($d in @((Join-Path $SrcDir 'themes'), $SrcDir)) {
+            if (Test-Path -LiteralPath $d) {
+                $avail += (Get-ChildItem -LiteralPath $d -Filter '*.fth' -ErrorAction SilentlyContinue |
+                           ForEach-Object { $_.BaseName })
+            }
+        }
+        $avail = $avail | Select-Object -Unique
+        throw ("找不到布局 '$Layout'。可用布局：" + $(if ($avail) { $avail -join ', ' } else { '（无）' }))
+    }
 }
 
 # BOM 自检：BOM 丢失是最高频的"装完中文乱码"成因，装之前就拦下来
@@ -211,7 +221,7 @@ $dstAmber = Join-Path $target 'amber'
 $hadTheme = Test-Path -LiteralPath $dstTheme -PathType Leaf
 $hadAmber = Test-Path -LiteralPath $dstAmber -PathType Container
 
-if ($hadTheme) {
+if ($hadTheme -and -not $ScriptsOnly) {
     Copy-Item -LiteralPath $dstTheme -Destination $backupDir -Force
     Write-Step '已备份原 theme.fth'
 }
@@ -221,18 +231,22 @@ if ($hadAmber) {
 }
 
 # 记录安装前的真实状态，让卸载可以精确还原（而不是猜）
+# 版本号唯一来源是包内 manifest.json，与 tools\check-release.ps1 的门禁 5 一致。
+# 早先这里从 CHANGELOG 标题正则抓，改个标题格式就静默变 'unknown'。
 $version = 'unknown'
-$chg = Join-Path $SrcDir 'CHANGELOG.md'
-if (Test-Path -LiteralPath $chg) {
-    $m = Select-String -LiteralPath $chg -Pattern '^##\s+(v[\d.]+)' -ErrorAction SilentlyContinue |
-         Select-Object -First 1
-    if ($m) { $version = $m.Matches[0].Groups[1].Value }
+$pkgManifest = Join-Path $SrcDir 'manifest.json'
+if (Test-Path -LiteralPath $pkgManifest) {
+    try {
+        $v = ([IO.File]::ReadAllText($pkgManifest, [Text.Encoding]::UTF8) | ConvertFrom-Json).version
+        if ($v) { $version = $v }
+    } catch { }
 }
 
 $manifest = [ordered]@{
     tool        = 'amber-install'
     version     = $version
-    layout      = $Layout
+    layout      = $(if ($ScriptsOnly) { $null } else { $Layout })
+    scriptsOnly = [bool]$ScriptsOnly
     installedAt = (Get-Date -Format 'o')
     profileDir  = $target
     hadThemeFth = $hadTheme
@@ -251,11 +265,15 @@ if ($hadAmber) { Remove-Item -LiteralPath $dstAmber -Recurse -Force }
 Copy-Item -LiteralPath $srcAmber -Destination $dstAmber -Recurse -Force
 Write-Step "已安装 amber\ （$((Get-ChildItem -LiteralPath $dstAmber -Filter '*.js' -Recurse).Count) 个脚本）"
 
-Copy-Item -LiteralPath $srcTheme -Destination $dstTheme -Force
-Write-Step "已安装布局 $Layout.fth"
+if ($ScriptsOnly) {
+    Write-Step '已跳过 theme.fth（-ScriptsOnly），你的布局保持原样'
+} else {
+    Copy-Item -LiteralPath $srcTheme -Destination $dstTheme -Force
+    Write-Step "已安装布局 $Layout.fth"
+}
 
 Write-Host ''
-Write-Ok 'Amber 安装完成。'
+Write-Ok $(if ($ScriptsOnly) { 'Amber 面板脚本已更新。' } else { 'Amber 安装完成。' })
 Write-Host ''
 Write-Host '  接下来：'
 Write-Host '    1. 启动 foobar2000'

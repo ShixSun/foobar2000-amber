@@ -134,13 +134,16 @@ Write-Ok "还原自：$backup"
 # ------------------------------------------------------------
 $hadTheme = $null
 $hadAmber = $null
+$scriptsOnly = $false
 $mfPath = Join-Path $backup 'manifest.json'
 if (Test-Path -LiteralPath $mfPath) {
     try {
         $mf = Get-Content -LiteralPath $mfPath -Raw -Encoding UTF8 | ConvertFrom-Json
         $hadTheme = [bool]$mf.hadThemeFth
         $hadAmber = [bool]$mf.hadAmberDir
+        $scriptsOnly = [bool]$mf.scriptsOnly
         if ($mf.version) { Write-Step "该备份来自 Amber $($mf.version)" }
+        if ($scriptsOnly) { Write-Step '该备份是脚本升级（-ScriptsOnly），未动过 theme.fth' }
     } catch {
         Write-Warn2 'manifest.json 无法解析，改用备份目录内容推断。'
     }
@@ -157,10 +160,14 @@ if (Get-Process -Name 'foobar2000' -ErrorAction SilentlyContinue) {
 
 Write-Host ''
 Write-Host '  将要执行：'
-if ($hadTheme) { Write-Host '    - theme.fth  <- 用备份覆盖还原' }
-else           { Write-Host '    - theme.fth  <- 删除（安装前不存在）' }
-if ($hadAmber) { Write-Host '    - amber\     <- 用备份覆盖还原' }
-else           { Write-Host '    - amber\     <- 删除（安装前不存在）' }
+if ($scriptsOnly) {
+    Write-Host '    - amber\     <- 用备份覆盖还原（theme.fth 从未被该次安装改动）'
+} else {
+    if ($hadTheme) { Write-Host '    - theme.fth  <- 用备份覆盖还原' }
+    else           { Write-Host '    - theme.fth  <- 删除（安装前不存在）' }
+    if ($hadAmber) { Write-Host '    - amber\     <- 用备份覆盖还原' }
+    else           { Write-Host '    - amber\     <- 删除（安装前不存在）' }
+}
 Write-Host ''
 $go = Read-Host '  确认继续？(y/N)'
 if ($go -notmatch '^[Yy]') { throw '已取消，未做任何改动。' }
@@ -180,12 +187,14 @@ if ($hadAmber) {
     Write-Step '已删除 amber\'
 }
 
-if ($hadTheme) {
-    Copy-Item -LiteralPath (Join-Path $backup 'theme.fth') -Destination $dstTheme -Force
-    Write-Step '已还原 theme.fth'
-} elseif (Test-Path -LiteralPath $dstTheme) {
-    Remove-Item -LiteralPath $dstTheme -Force
-    Write-Step '已删除 theme.fth'
+if (-not $scriptsOnly) {
+    if ($hadTheme) {
+        Copy-Item -LiteralPath (Join-Path $backup 'theme.fth') -Destination $dstTheme -Force
+        Write-Step '已还原 theme.fth'
+    } elseif (Test-Path -LiteralPath $dstTheme) {
+        Remove-Item -LiteralPath $dstTheme -Force
+        Write-Step '已删除 theme.fth'
+    }
 }
 
 Write-Host ''
