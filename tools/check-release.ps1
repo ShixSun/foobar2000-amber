@@ -181,6 +181,45 @@ if ($bin.Count -gt 0) {
 }
 
 # ------------------------------------------------------------
+# 门禁 5 — 版本号只有一个来源
+# manifest.json 是唯一来源。凡是把版本号又抄一遍的文件都会漂，
+# v1.4.0 发布时 amber\README.md 就已经落后到 v1.2 而无人察觉。
+# ------------------------------------------------------------
+Write-Host ''
+Write-Host '[5/5] 版本号一致性'
+$manifestPath = Join-Path $Root 'manifest.json'
+if (-not (Test-Path -LiteralPath $manifestPath)) {
+    Fail 'manifest.json 不存在 —— 它是版本号的唯一来源'
+} else {
+    $version = ([IO.File]::ReadAllText($manifestPath, [Text.Encoding]::UTF8) |
+                ConvertFrom-Json).version
+    if (-not $version) {
+        Fail 'manifest.json 里没有 version 字段'
+    } else {
+        Note "manifest.json 声明 $version"
+        # 副本处只写主次版本（v1.4），补丁号变动不必跟着改文档
+        $short  = ($version -split '\.')[0..1] -join '.'
+        $copies = @(
+            @{ Path = 'amber/README.md'; Pattern = '(?m)^#\s+.*?v(\d+\.\d+)' }
+        )
+        $drift = 0
+        foreach ($c in $copies) {
+            $p = Join-Path $Root $c.Path
+            if (-not (Test-Path -LiteralPath $p)) { continue }
+            $m = [regex]::Match([IO.File]::ReadAllText($p, [Text.Encoding]::UTF8), $c.Pattern)
+            if (-not $m.Success) {
+                Fail "$($c.Path) 找不到版本号标题 —— 门禁失效，请更新此处的 Pattern"
+                $drift++
+            } elseif ($m.Groups[1].Value -ne $short) {
+                Fail "$($c.Path) 写的是 v$($m.Groups[1].Value)，应为 v$short"
+                $drift++
+            }
+        }
+        if ($drift -eq 0) { Pass "副本与 manifest 一致（v$short）" }
+    }
+}
+
+# ------------------------------------------------------------
 Write-Host ''
 Write-Host '------------------------------------------------------------'
 if ($script:Failed -gt 0) {
