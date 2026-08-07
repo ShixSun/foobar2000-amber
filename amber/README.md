@@ -26,11 +26,33 @@
 coverflow 停稳时广播 `NotifyOthers("cf_album", [playlistIndex, firstItemIndex])`，
 albumcard 监听并切换显示。任何自定义面板都可以接入。
 
-## 调色板（amber-lib.js）
+## 配色方案（amber-lib.js）
 
-- `AMBER_ACCENT` #EBA546 强调色 · `AMBER_ROW` #8A6228 选中行
-- `AMBER_SEL` #41341F 次级选中 · `AMBER_TXT_ON` #FFF3DC 琥珀底文字
-- `AMBER_BG` = 0 跟随系统背景（推荐配暖炭 RGB 32,27,20 + 系统高亮 235,165,70）
+改 `AMBER_PALETTE` 一行就整套换装，所有面板都读这个文件：
+
+```js
+var AMBER_PALETTE = "celadon";   // 改完重启 foobar2000
+```
+
+| 名称 | 强调色 | 调性 |
+|---|---|---|
+| `amber` | #EBA546 | 默认。暖炭底 + 琥珀金 |
+| `celadon` | #6FC2B0 | 青瓷，冷调，配深蓝灰底 |
+| `plum` | #C77DBB | 绛紫，偏冷紫红，配深紫底 |
+| `pine` | #8FB573 | 松墨，低饱和绿，接近单色 |
+| `steel` | #7BA7D4 | 铁蓝，中性偏冷，配纯黑或深灰底 |
+
+五套的「强调色底 + 其上文字」和「强调色 + 深底」对比度均达 WCAG AA
+（≥4.5:1，最低是 amber 自己的 4.95:1）。写错名字回落到 `amber`，不会崩。
+
+每套定义 5 个值：`accent` 强调色 · `row` 选中行 · `sel` 次级选中 ·
+`txtOn` 强调色底上的文字 · `bg` 面板背景（`0` = 跟随系统，推荐）。
+面板实际读取的仍是 `AMBER_ACCENT` 等 5 个变量，单独改也有效。
+
+**自定义且不被升级覆盖**：新建 `amber\palette-user.js`，再把 `amber-lib.js`
+里那行 `include(...palette-user.js)` 的注释去掉。该行默认注释，因为
+JSplitter 的 include 失败是组件级报错，未确认能否被 JS catch 拦住——
+默认开启的话，没建这个文件的人每个面板都会崩。
 
 ## 每个面板头部都有「可调参数」区
 
