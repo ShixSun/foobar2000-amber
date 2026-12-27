@@ -1,4 +1,4 @@
-# Amber（待改进）
+# Amber（存在问题，待修正）
 
 **foobar2000 琥珀主题 / An amber-toned, coverflow-centric theme for foobar2000 v2 (x64)**
 
